@@ -4,7 +4,9 @@ import org.example.records.MascotaJson;
 import org.example.services.FicherosService;
 
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.util.List;
 
 public class Main {
@@ -28,5 +30,15 @@ public class Main {
         } catch (IOException e) {
             System.out.println("Error esperado: " + e.getMessage());
         }
+
+        System.out.println("=== H2 generarAgenda ===");
+        Path agenda = ficheros.generarAgenda(mascotas, LocalDate.of(2026, 11, 20));
+        System.out.println("Fichero generado: " + agenda);
+        System.out.println(Files.readString(agenda));
+
+        System.out.println("-- Caso límite: día sin visitas --");
+        Path agendaVacia = ficheros.generarAgenda(mascotas, LocalDate.of(2026, 1, 1));
+        System.out.println("Fichero generado: " + agendaVacia);
+        System.out.println(Files.readString(agendaVacia));
     }
 }
