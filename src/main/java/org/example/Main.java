@@ -2,6 +2,7 @@ package org.example;
 
 import org.example.records.MascotaJson;
 import org.example.services.FicherosService;
+import org.example.services.HibernateService;
 import org.example.services.JdbcService;
 
 import java.io.IOException;
@@ -65,6 +66,10 @@ public class Main {
         Map<Integer, BigDecimal> facturacion = jdbc.facturacionPorMascota();
         for (Map.Entry<Integer, BigDecimal> e : facturacion.entrySet()) {
             System.out.println("Mascota " + e.getKey() + ": " + e.getValue() + " €");
+        }
+
+        try (HibernateService hibernate = new HibernateService()) {
+            System.out.println("=== Hibernate: SessionFactory creada (validate OK) ===");
         }
     }
 }
