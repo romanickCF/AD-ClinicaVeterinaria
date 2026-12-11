@@ -1,5 +1,7 @@
 package org.example;
 
+import org.example.models.Mascota;
+import org.example.models.Visita;
 import org.example.records.MascotaJson;
 import org.example.services.FicherosService;
 import org.example.services.HibernateService;
@@ -69,7 +71,33 @@ public class Main {
         }
 
         try (HibernateService hibernate = new HibernateService()) {
-            System.out.println("=== Hibernate: SessionFactory creada (validate OK) ===");
+            System.out.println("=== H6 guardarMascotaConVisitas ===");
+            Mascota toby = new Mascota();
+            toby.setNombre("Toby");
+            toby.setEspecie("Perro");
+            toby.setFechaNacimiento(LocalDate.of(2024, 2, 10));
+            toby.setNombreDueno("Lucía Pérez");
+            toby.setTelefonoDueno("699112233");
+            toby.setUltimaVisita(LocalDate.of(2026, 12, 1));
+            toby.addVisita(nuevaVisita(LocalDate.of(2026, 6, 15), "Primera vacuna", "40.00"));
+            toby.addVisita(nuevaVisita(LocalDate.of(2026, 12, 1), "Desparasitación", "25.50"));
+            Integer idToby = hibernate.guardarMascotaConVisitas(toby);
+            System.out.println("Mascota guardada con id " + idToby + " y " + toby.getVisitas().size() + " visitas");
+
+            System.out.println("-- Caso límite: mascota null --");
+            try {
+                hibernate.guardarMascotaConVisitas(null);
+            } catch (IllegalArgumentException e) {
+                System.out.println("Error esperado: " + e.getMessage());
+            }
         }
+    }
+
+    private static Visita nuevaVisita(LocalDate fecha, String motivo, String importe) {
+        Visita visita = new Visita();
+        visita.setFecha(fecha);
+        visita.setMotivo(motivo);
+        visita.setImporte(new BigDecimal(importe));
+        return visita;
     }
 }

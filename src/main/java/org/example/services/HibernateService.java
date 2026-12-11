@@ -1,6 +1,9 @@
 package org.example.services;
 
+import org.example.models.Mascota;
+import org.hibernate.Session;
 import org.hibernate.SessionFactory;
+import org.hibernate.Transaction;
 import org.hibernate.cfg.Configuration;
 
 /**
@@ -18,6 +21,42 @@ public class HibernateService implements AutoCloseable {
      */
     public HibernateService() {
         sf = new Configuration().configure().buildSessionFactory();
+    }
+
+    /**
+     * H6. Guarda una mascota nueva junto con sus visitas en una sola operación.
+     * Las visitas deben haberse añadido con mascota.addVisita(...): el cascade las guarda
+     * con el mismo persist.
+     *
+     * @param mascota mascota nueva (sin id) con sus visitas
+     * @return id generado para la mascota
+     * @throws IllegalArgumentException si la mascota es null, ya tiene id o le faltan datos obligatorios
+     */
+    public Integer guardarMascotaConVisitas(Mascota mascota) {
+        if (mascota == null) {
+            throw new IllegalArgumentException("La mascota no puede ser null");
+        }
+        if (mascota.getId() != null) {
+            throw new IllegalArgumentException("La mascota debe ser nueva (sin id)");
+        }
+        if (mascota.getNombre() == null || mascota.getNombre().isBlank()
+                || mascota.getEspecie() == null || mascota.getEspecie().isBlank()
+                || mascota.getNombreDueno() == null || mascota.getNombreDueno().isBlank()) {
+            throw new IllegalArgumentException("Nombre, especie y nombre del dueño son obligatorios");
+        }
+
+        Session session = sf.getCurrentSession();
+        Transaction tx = session.beginTransaction();
+        try {
+            session.persist(mascota);
+            tx.commit();
+            return mascota.getId();
+        } catch (RuntimeException ex) {
+            if (tx.isActive()) {
+                tx.rollback();
+            }
+            throw ex;
+        }
     }
 
     /**
