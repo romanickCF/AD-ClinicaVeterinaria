@@ -119,6 +119,17 @@ public class Main {
             System.out.println("-- Casos límite: visita o mascota inexistentes --");
             System.out.println("Visita 9999 movida: " + hibernate.moverVisita(9999, 1));
             System.out.println("Visita " + idVisita + " movida a la mascota 9999: " + hibernate.moverVisita(idVisita, 9999));
+
+            System.out.println("=== H9 visitasCaras ===");
+            BigDecimal minimo = new BigDecimal("40.00");
+            System.out.println("Visitas de más de " + minimo + " €:");
+            for (Visita v : hibernate.visitasCaras(minimo)) {
+                System.out.println("  " + v.getFecha() + " - " + v.getMotivo() + " - " + v.getImporte() + " € - "
+                        + v.getMascota().getNombre() + " (dueño: " + v.getMascota().getNombreDueno() + ")");
+            }
+
+            System.out.println("-- Caso límite: ninguna visita supera el importe --");
+            System.out.println("Visitas de más de 1000 €: " + hibernate.visitasCaras(new BigDecimal("1000")).size());
         }
     }
 

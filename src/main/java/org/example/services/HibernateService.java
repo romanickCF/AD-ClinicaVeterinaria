@@ -7,6 +7,8 @@ import org.hibernate.SessionFactory;
 import org.hibernate.Transaction;
 import org.hibernate.cfg.Configuration;
 
+import java.math.BigDecimal;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -125,6 +127,39 @@ public class HibernateService implements AutoCloseable {
 
             tx.commit();
             return true;
+        } catch (RuntimeException ex) {
+            if (tx.isActive()) {
+                tx.rollback();
+            }
+            throw ex;
+        }
+    }
+
+    /**
+     * H9. Lista las visitas cuyo importe supera un importe mínimo, de mayor a menor importe.
+     * Cada visita se carga con su mascota (join fetch) para poder mostrar el nombre
+     * de la mascota y el de su dueño.
+     *
+     * @param importeMinimo importe que deben superar las visitas
+     * @return visitas con importe mayor que el mínimo, ordenadas de mayor a menor importe
+     *         (lista vacía si no hay ninguna)
+     * @throws IllegalArgumentException si el importe es null o negativo
+     */
+    public List<Visita> visitasCaras(BigDecimal importeMinimo) {
+        if (importeMinimo == null || importeMinimo.compareTo(BigDecimal.ZERO) < 0) {
+            throw new IllegalArgumentException("El importe mínimo no puede ser null ni negativo");
+        }
+
+        Session session = sf.getCurrentSession();
+        Transaction tx = session.beginTransaction();
+        try {
+            List<Visita> visitas = session.createQuery(
+                            "select v from Visita v join fetch v.mascota "
+                                    + "where v.importe > :minimo order by v.importe desc", Visita.class)
+                    .setParameter("minimo", importeMinimo)
+                    .getResultList();
+            tx.commit();
+            return visitas;
         } catch (RuntimeException ex) {
             if (tx.isActive()) {
                 tx.rollback();
