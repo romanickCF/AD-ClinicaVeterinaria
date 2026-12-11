@@ -1,6 +1,7 @@
 package org.example.services;
 
 import org.example.models.Mascota;
+import org.example.models.Visita;
 import org.hibernate.Session;
 import org.hibernate.SessionFactory;
 import org.hibernate.Transaction;
@@ -84,6 +85,46 @@ public class HibernateService implements AutoCloseable {
                     .uniqueResultOptional();
             tx.commit();
             return mascota;
+        } catch (RuntimeException ex) {
+            if (tx.isActive()) {
+                tx.rollback();
+            }
+            throw ex;
+        }
+    }
+
+    /**
+     * H8. Mueve una visita registrada en la mascota equivocada a otra mascota.
+     * La visita deja de pertenecer a la mascota original y pasa a la de destino,
+     * conservando su fecha, motivo e importe.
+     *
+     * @param visitaId         id de la visita a mover
+     * @param mascotaDestinoId id de la mascota de destino
+     * @return true si se ha movido; false si la visita o la mascota no existen,
+     *         o si la visita ya pertenece a esa mascota (no se cambia nada)
+     * @throws IllegalArgumentException si algún id es null
+     */
+    public boolean moverVisita(Integer visitaId, Integer mascotaDestinoId) {
+        if (visitaId == null || mascotaDestinoId == null) {
+            throw new IllegalArgumentException("El id de la visita y el de la mascota de destino son obligatorios");
+        }
+
+        Session session = sf.getCurrentSession();
+        Transaction tx = session.beginTransaction();
+        try {
+            Visita visita = session.find(Visita.class, visitaId);
+            Mascota destino = session.find(Mascota.class, mascotaDestinoId);
+            if (visita == null || destino == null || visita.getMascota().getId().equals(destino.getId())) {
+                tx.rollback();
+                return false;
+            }
+
+            Mascota origen = visita.getMascota();
+            origen.getVisitas().remove(visita);
+            destino.addVisita(visita);
+
+            tx.commit();
+            return true;
         } catch (RuntimeException ex) {
             if (tx.isActive()) {
                 tx.rollback();

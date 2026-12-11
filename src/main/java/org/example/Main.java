@@ -106,6 +106,19 @@ public class Main {
 
             System.out.println("-- Caso límite: mascota inexistente --");
             System.out.println("Ficha de la mascota 9999 encontrada: " + hibernate.buscarFichaCompleta(9999).isPresent());
+
+            System.out.println("=== H8 moverVisita ===");
+            // Se mueve la primera visita de Toby a Luna (id 1, igual que en H4)
+            Integer idVisita = hibernate.buscarFichaCompleta(idToby).orElseThrow().getVisitas().get(0).getId();
+            System.out.println("Visita " + idVisita + " movida a la mascota 1: " + hibernate.moverVisita(idVisita, 1));
+            System.out.println("Visitas de Toby ahora: " + hibernate.buscarFichaCompleta(idToby).orElseThrow().getVisitas().size());
+            for (Visita v : hibernate.buscarFichaCompleta(1).orElseThrow().getVisitas()) {
+                System.out.println("  Luna: " + v.getId() + " - " + v.getFecha() + " - " + v.getMotivo() + " - " + v.getImporte() + " €");
+            }
+
+            System.out.println("-- Casos límite: visita o mascota inexistentes --");
+            System.out.println("Visita 9999 movida: " + hibernate.moverVisita(9999, 1));
+            System.out.println("Visita " + idVisita + " movida a la mascota 9999: " + hibernate.moverVisita(idVisita, 9999));
         }
     }
 
