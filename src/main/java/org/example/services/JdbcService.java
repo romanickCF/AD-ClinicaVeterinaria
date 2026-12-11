@@ -3,12 +3,14 @@ package org.example.services;
 import org.example.records.MascotaJson;
 import org.example.records.VisitaJson;
 
+import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.time.LocalDate;
 import java.util.List;
 
 /**
@@ -98,6 +100,57 @@ public class JdbcService {
 
                 con.commit();
                 return insertadas;
+            } catch (SQLException e) {
+                con.rollback();
+                throw e;
+            }
+        }
+    }
+
+    /**
+     * H4. Registra una visita para una mascota existente y actualiza su ultima_visita.
+     * Las dos operaciones van en la misma transacción: se hacen las dos o ninguna.
+     *
+     * @param mascotaId id de la mascota
+     * @param fecha     fecha de la visita
+     * @param motivo    motivo de la visita (puede ser null)
+     * @param importe   importe de la visita (mayor que 0)
+     * @return true si se ha registrado; false si la mascota no existe (no se cambia nada)
+     * @throws IllegalArgumentException si la fecha es null o el importe es null o no positivo
+     * @throws SQLException si falla la base de datos (se hace rollback)
+     */
+    public boolean registrarVisita(int mascotaId, LocalDate fecha, String motivo, BigDecimal importe)
+            throws SQLException {
+        if (fecha == null) {
+            throw new IllegalArgumentException("La fecha es obligatoria");
+        }
+        if (importe == null || importe.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException("El importe debe ser mayor que 0");
+        }
+
+        String sqlActualizar = "UPDATE mascota SET ultima_visita = ? WHERE id = ?";
+        String sqlVisita = "INSERT INTO visita (fecha, motivo, importe, mascota_id) VALUES (?, ?, ?, ?)";
+
+        try (Connection con = getConnection()) {
+            con.setAutoCommit(false);
+            try (PreparedStatement psActualizar = con.prepareStatement(sqlActualizar);
+                 PreparedStatement psVisita = con.prepareStatement(sqlVisita)) {
+
+                psActualizar.setObject(1, fecha);
+                psActualizar.setInt(2, mascotaId);
+                if (psActualizar.executeUpdate() == 0) {
+                    con.rollback();
+                    return false;
+                }
+
+                psVisita.setObject(1, fecha);
+                psVisita.setString(2, motivo);
+                psVisita.setBigDecimal(3, importe);
+                psVisita.setInt(4, mascotaId);
+                psVisita.executeUpdate();
+
+                con.commit();
+                return true;
             } catch (SQLException e) {
                 con.rollback();
                 throw e;

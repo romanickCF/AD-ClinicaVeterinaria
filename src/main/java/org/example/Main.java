@@ -5,6 +5,7 @@ import org.example.services.FicherosService;
 import org.example.services.JdbcService;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.SQLException;
@@ -47,5 +48,16 @@ public class Main {
         System.out.println("=== H3 importarMascotas ===");
         System.out.println("Primera importación, mascotas insertadas: " + jdbc.importarMascotas(mascotas));
         System.out.println("Segunda importación, mascotas insertadas: " + jdbc.importarMascotas(mascotas));
+
+        System.out.println("=== H4 registrarVisita ===");
+        // Partiendo de la BD vacía, H3 inserta las mascotas en el orden del JSON: Luna tiene el id 1
+        boolean registrada = jdbc.registrarVisita(1, LocalDate.of(2026, 12, 11), "Revisión general",
+                new BigDecimal("30.00"));
+        System.out.println("Visita registrada para la mascota 1: " + registrada);
+
+        System.out.println("-- Caso límite: mascota inexistente --");
+        boolean noRegistrada = jdbc.registrarVisita(9999, LocalDate.of(2026, 12, 11), "Revisión",
+                new BigDecimal("20.00"));
+        System.out.println("Visita registrada para la mascota 9999: " + noRegistrada);
     }
 }
