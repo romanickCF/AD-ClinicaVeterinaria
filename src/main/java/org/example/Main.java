@@ -55,7 +55,6 @@ public class Main {
         System.out.println("Segunda importación, mascotas insertadas: " + jdbc.importarMascotas(mascotas));
 
         System.out.println("=== H4 registrarVisita ===");
-        // Partiendo de la BD vacía, H3 inserta las mascotas en el orden del JSON: Luna tiene el id 1
         boolean registrada = jdbc.registrarVisita(1, LocalDate.of(2026, 12, 11), "Revisión general",
                 new BigDecimal("30.00"));
         System.out.println("Visita registrada para la mascota 1: " + registrada);
