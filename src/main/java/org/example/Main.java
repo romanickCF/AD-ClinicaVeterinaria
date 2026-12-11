@@ -11,6 +11,7 @@ import java.nio.file.Path;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 public class Main {
 
@@ -59,5 +60,11 @@ public class Main {
         boolean noRegistrada = jdbc.registrarVisita(9999, LocalDate.of(2026, 12, 11), "Revisión",
                 new BigDecimal("20.00"));
         System.out.println("Visita registrada para la mascota 9999: " + noRegistrada);
+
+        System.out.println("=== H5 facturacionPorMascota ===");
+        Map<Integer, BigDecimal> facturacion = jdbc.facturacionPorMascota();
+        for (Map.Entry<Integer, BigDecimal> e : facturacion.entrySet()) {
+            System.out.println("Mascota " + e.getKey() + ": " + e.getValue() + " €");
+        }
     }
 }

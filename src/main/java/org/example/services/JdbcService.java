@@ -11,7 +11,9 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.LocalDate;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Servicio JDBC: trabaja con la base de datos veterinaria mediante SQL directo.
@@ -156,5 +158,28 @@ public class JdbcService {
                 throw e;
             }
         }
+    }
+
+    /**
+     * H5. Calcula el importe total facturado por cada mascota, identificada por su id.
+     * Las mascotas sin visitas aparecen con 0.
+     *
+     * @return mapa id de mascota → importe total, ordenado por id
+     * @throws SQLException si falla la base de datos
+     */
+    public Map<Integer, BigDecimal> facturacionPorMascota() throws SQLException {
+        String sql = "SELECT m.id, COALESCE(SUM(v.importe), 0) AS total "
+                + "FROM mascota m LEFT JOIN visita v ON v.mascota_id = m.id "
+                + "GROUP BY m.id ORDER BY m.id";
+
+        Map<Integer, BigDecimal> facturacion = new LinkedHashMap<>();
+        try (Connection con = getConnection();
+             PreparedStatement ps = con.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                facturacion.put(rs.getInt("id"), rs.getBigDecimal("total"));
+            }
+        }
+        return facturacion;
     }
 }
