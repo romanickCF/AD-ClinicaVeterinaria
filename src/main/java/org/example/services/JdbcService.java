@@ -1,8 +1,15 @@
 package org.example.services;
 
+import org.example.records.MascotaJson;
+import org.example.records.VisitaJson;
+
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.List;
 
 /**
  * Servicio JDBC: trabaja con la base de datos veterinaria mediante SQL directo.
@@ -23,5 +30,78 @@ public class JdbcService {
      */
     private Connection getConnection() throws SQLException {
         return DriverManager.getConnection(URL, USUARIO, PASSWORD);
+    }
+
+    /**
+     * H3. Importa a la base de datos las mascotas del JSON (con sus visitas),
+     * insertando solo las que no existan (mismo nombre y mismo dueño).
+     * Todo se hace en una única transacción: o se importa todo o nada.
+     *
+     * @param mascotas mascotas leídas del JSON (H1)
+     * @return número de mascotas insertadas (0 si ya existían todas)
+     * @throws IllegalArgumentException si la lista es null
+     * @throws SQLException si falla la base de datos (se hace rollback)
+     */
+    public int importarMascotas(List<MascotaJson> mascotas) throws SQLException {
+        if (mascotas == null) {
+            throw new IllegalArgumentException("La lista de mascotas no puede ser null");
+        }
+
+        String sqlExiste = "SELECT COUNT(*) FROM mascota WHERE nombre = ? AND nombre_dueno = ?";
+        String sqlMascota = "INSERT INTO mascota (nombre, especie, fecha_nacimiento, nombre_dueno, "
+                + "telefono_dueno, ultima_visita) VALUES (?, ?, ?, ?, ?, ?)";
+        String sqlVisita = "INSERT INTO visita (fecha, motivo, importe, mascota_id) VALUES (?, ?, ?, ?)";
+
+        try (Connection con = getConnection()) {
+            con.setAutoCommit(false);
+            try (PreparedStatement psExiste = con.prepareStatement(sqlExiste);
+                 PreparedStatement psMascota = con.prepareStatement(sqlMascota, Statement.RETURN_GENERATED_KEYS);
+                 PreparedStatement psVisita = con.prepareStatement(sqlVisita)) {
+
+                int insertadas = 0;
+                for (MascotaJson m : mascotas) {
+                    psExiste.setString(1, m.nombre());
+                    psExiste.setString(2, m.nombreDueno());
+                    try (ResultSet rs = psExiste.executeQuery()) {
+                        rs.next();
+                        if (rs.getInt(1) > 0) {
+                            continue;
+                        }
+                    }
+
+                    psMascota.setString(1, m.nombre());
+                    psMascota.setString(2, m.especie());
+                    psMascota.setObject(3, m.fechaNacimiento());
+                    psMascota.setString(4, m.nombreDueno());
+                    psMascota.setString(5, m.telefonoDueno());
+                    psMascota.setObject(6, m.ultimaVisita());
+                    psMascota.executeUpdate();
+
+                    int idMascota;
+                    try (ResultSet claves = psMascota.getGeneratedKeys()) {
+                        claves.next();
+                        idMascota = claves.getInt(1);
+                    }
+
+
+                    for (VisitaJson v : m.visitas()) {
+                        psVisita.setObject(1, v.fecha());
+                        psVisita.setString(2, v.motivo());
+                        psVisita.setBigDecimal(3, v.importe());
+                        psVisita.setInt(4, idMascota);
+                        psVisita.addBatch();
+                    }
+                    psVisita.executeBatch();
+
+                    insertadas++;
+                }
+
+                con.commit();
+                return insertadas;
+            } catch (SQLException e) {
+                con.rollback();
+                throw e;
+            }
+        }
     }
 }

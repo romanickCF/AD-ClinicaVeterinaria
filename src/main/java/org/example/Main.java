@@ -2,10 +2,12 @@ package org.example;
 
 import org.example.records.MascotaJson;
 import org.example.services.FicherosService;
+import org.example.services.JdbcService;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -13,8 +15,9 @@ public class Main {
 
     private static final Path RUTA_JSON = Path.of("src/main/resources/mascotas.json");
 
-    public static void main(String[] args) throws IOException {
+    public static void main(String[] args) throws IOException, SQLException {
         FicherosService ficheros = new FicherosService();
+        JdbcService jdbc = new JdbcService();
 
         System.out.println("=== H1 leerMascotas ===");
         List<MascotaJson> mascotas = ficheros.leerMascotas(RUTA_JSON);
@@ -40,5 +43,9 @@ public class Main {
         Path agendaVacia = ficheros.generarAgenda(mascotas, LocalDate.of(2026, 1, 1));
         System.out.println("Fichero generado: " + agendaVacia);
         System.out.println(Files.readString(agendaVacia));
+
+        System.out.println("=== H3 importarMascotas ===");
+        System.out.println("Primera importación, mascotas insertadas: " + jdbc.importarMascotas(mascotas));
+        System.out.println("Segunda importación, mascotas insertadas: " + jdbc.importarMascotas(mascotas));
     }
 }
