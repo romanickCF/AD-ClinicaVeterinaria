@@ -2,9 +2,7 @@ package org.example.services;
 
 import org.example.models.Mascota;
 import org.example.models.Visita;
-import org.hibernate.Session;
 import org.hibernate.SessionFactory;
-import org.hibernate.Transaction;
 import org.hibernate.cfg.Configuration;
 
 import java.math.BigDecimal;
@@ -14,7 +12,7 @@ import java.util.Optional;
 /**
  * Servicio Hibernate: trabaja con las entidades Mascota y Visita.
  * Gestiona su propia conexión mediante una SessionFactory creada una sola vez
- * a partir de hibernate.cfg.xml.
+ * a partir de hibernate.cfg.xml. Las transacciones se gestionan con {@link Transaccion}.
  */
 public class HibernateService implements AutoCloseable {
 
@@ -50,18 +48,10 @@ public class HibernateService implements AutoCloseable {
             throw new IllegalArgumentException("Nombre, especie y nombre del dueño son obligatorios");
         }
 
-        Session session = sf.getCurrentSession();
-        Transaction tx = session.beginTransaction();
-        try {
+        return Transaccion.ejecutar(sf, session -> {
             session.persist(mascota);
-            tx.commit();
             return mascota.getId();
-        } catch (RuntimeException ex) {
-            if (tx.isActive()) {
-                tx.rollback();
-            }
-            throw ex;
-        }
+        });
     }
 
     /**
@@ -78,21 +68,10 @@ public class HibernateService implements AutoCloseable {
             throw new IllegalArgumentException("El id no puede ser null");
         }
 
-        Session session = sf.getCurrentSession();
-        Transaction tx = session.beginTransaction();
-        try {
-            Optional<Mascota> mascota = session.createQuery(
-                            "select m from Mascota m left join fetch m.visitas where m.id = :id", Mascota.class)
-                    .setParameter("id", id)
-                    .uniqueResultOptional();
-            tx.commit();
-            return mascota;
-        } catch (RuntimeException ex) {
-            if (tx.isActive()) {
-                tx.rollback();
-            }
-            throw ex;
-        }
+        return Transaccion.ejecutar(sf, session -> session.createQuery(
+                        "select m from Mascota m left join fetch m.visitas where m.id = :id", Mascota.class)
+                .setParameter("id", id)
+                .uniqueResultOptional());
     }
 
     /**
@@ -111,28 +90,19 @@ public class HibernateService implements AutoCloseable {
             throw new IllegalArgumentException("El id de la visita y el de la mascota de destino son obligatorios");
         }
 
-        Session session = sf.getCurrentSession();
-        Transaction tx = session.beginTransaction();
-        try {
+        return Transaccion.ejecutar(sf, session -> {
             Visita visita = session.find(Visita.class, visitaId);
             Mascota destino = session.find(Mascota.class, mascotaDestinoId);
             if (visita == null || destino == null || visita.getMascota().getId().equals(destino.getId())) {
-                tx.rollback();
+                session.getTransaction().rollback();
                 return false;
             }
 
             Mascota origen = visita.getMascota();
             origen.getVisitas().remove(visita);
             destino.addVisita(visita);
-
-            tx.commit();
             return true;
-        } catch (RuntimeException ex) {
-            if (tx.isActive()) {
-                tx.rollback();
-            }
-            throw ex;
-        }
+        });
     }
 
     /**
@@ -150,22 +120,11 @@ public class HibernateService implements AutoCloseable {
             throw new IllegalArgumentException("El importe mínimo no puede ser null ni negativo");
         }
 
-        Session session = sf.getCurrentSession();
-        Transaction tx = session.beginTransaction();
-        try {
-            List<Visita> visitas = session.createQuery(
-                            "select v from Visita v join fetch v.mascota "
-                                    + "where v.importe > :minimo order by v.importe desc", Visita.class)
-                    .setParameter("minimo", importeMinimo)
-                    .getResultList();
-            tx.commit();
-            return visitas;
-        } catch (RuntimeException ex) {
-            if (tx.isActive()) {
-                tx.rollback();
-            }
-            throw ex;
-        }
+        return Transaccion.ejecutar(sf, session -> session.createQuery(
+                        "select v from Visita v join fetch v.mascota "
+                                + "where v.importe > :minimo order by v.importe desc", Visita.class)
+                .setParameter("minimo", importeMinimo)
+                .getResultList());
     }
 
     /**

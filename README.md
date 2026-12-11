@@ -33,7 +33,8 @@ src/main/java/org/example/
 └── services/
     ├── FicherosService.java   ← H1, H2
     ├── JdbcService.java       ← H3, H4, H5
-    └── HibernateService.java  ← H6, H7, H8, H9
+    ├── HibernateService.java  ← H6, H7, H8, H9
+    └── Transaccion.java       ← patrón de transacción de Hibernate (commit / rollback)
 src/main/resources/
 ├── hibernate.cfg.xml          ← configuración de Hibernate
 ├── mascotas.json              ← datos de partida (Anexo B)
