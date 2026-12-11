@@ -6,6 +6,8 @@ import org.hibernate.SessionFactory;
 import org.hibernate.Transaction;
 import org.hibernate.cfg.Configuration;
 
+import java.util.Optional;
+
 /**
  * Servicio Hibernate: trabaja con las entidades Mascota y Visita.
  * Gestiona su propia conexión mediante una SessionFactory creada una sola vez
@@ -51,6 +53,37 @@ public class HibernateService implements AutoCloseable {
             session.persist(mascota);
             tx.commit();
             return mascota.getId();
+        } catch (RuntimeException ex) {
+            if (tx.isActive()) {
+                tx.rollback();
+            }
+            throw ex;
+        }
+    }
+
+    /**
+     * H7. Busca la ficha completa de una mascota con todas sus visitas.
+     * La lista de visitas es LAZY, así que se carga con left join fetch dentro de la transacción
+     * para poder usarla después de cerrar la sesión.
+     *
+     * @param id id de la mascota
+     * @return la mascota con sus visitas, u Optional.empty() si no existe
+     * @throws IllegalArgumentException si el id es null
+     */
+    public Optional<Mascota> buscarFichaCompleta(Integer id) {
+        if (id == null) {
+            throw new IllegalArgumentException("El id no puede ser null");
+        }
+
+        Session session = sf.getCurrentSession();
+        Transaction tx = session.beginTransaction();
+        try {
+            Optional<Mascota> mascota = session.createQuery(
+                            "select m from Mascota m left join fetch m.visitas where m.id = :id", Mascota.class)
+                    .setParameter("id", id)
+                    .uniqueResultOptional();
+            tx.commit();
+            return mascota;
         } catch (RuntimeException ex) {
             if (tx.isActive()) {
                 tx.rollback();

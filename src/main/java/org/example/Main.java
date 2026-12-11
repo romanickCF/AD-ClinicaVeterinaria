@@ -15,6 +15,7 @@ import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 public class Main {
 
@@ -90,6 +91,21 @@ public class Main {
             } catch (IllegalArgumentException e) {
                 System.out.println("Error esperado: " + e.getMessage());
             }
+
+            System.out.println("=== H7 buscarFichaCompleta ===");
+            Optional<Mascota> ficha = hibernate.buscarFichaCompleta(idToby);
+            if (ficha.isPresent()) {
+                Mascota m = ficha.get();
+                System.out.println(m.getNombre() + " (" + m.getEspecie() + "), nacida el " + m.getFechaNacimiento()
+                        + ", dueño: " + m.getNombreDueno() + " - " + m.getTelefonoDueno()
+                        + ", última visita: " + m.getUltimaVisita());
+                for (Visita v : m.getVisitas()) {
+                    System.out.println("  " + v.getFecha() + " - " + v.getMotivo() + " - " + v.getImporte() + " €");
+                }
+            }
+
+            System.out.println("-- Caso límite: mascota inexistente --");
+            System.out.println("Ficha de la mascota 9999 encontrada: " + hibernate.buscarFichaCompleta(9999).isPresent());
         }
     }
 
